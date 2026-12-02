@@ -163,7 +163,9 @@ export default function AdvancePaymentsPage() {
       }
       return;
     }
-    if (!form.orderName.trim() && !form.buyer.trim()) return setError("請填訂單名稱或下訂人");
+    // 不綁訂單的獨立代墊（例如公司登記規費）可以不填訂單與下訂人，但要在備註寫這筆是什麼
+    if (!form.orderName.trim() && !form.buyer.trim() && !form.note.trim())
+      return setError("沒有綁訂單時，請在備註寫這筆代墊是什麼");
     const fields = {
       orderName: form.orderName || undefined,
       orderNo: form.orderNo || undefined,
@@ -319,7 +321,7 @@ export default function AdvancePaymentsPage() {
             {!batchMode && (
               <>
             <div className="md:col-span-2">
-              <label className="label">{orders.length ? "訂單名稱（可選官網訂單或自己打）" : "訂單名稱"}</label>
+              <label className="label">{orders.length ? "訂單名稱（選填，可選官網訂單或自己打）" : "訂單名稱（選填）"}</label>
               <input
                 className="input"
                 list="advance-order-options"
@@ -337,7 +339,7 @@ export default function AdvancePaymentsPage() {
               </datalist>
             </div>
             <div>
-              <label className="label">下訂人</label>
+              <label className="label">下訂人（選填）</label>
               <input className="input" value={form.buyer} onChange={(e) => setForm({ ...form, buyer: e.target.value })} placeholder="姓名" />
             </div>
               </>
@@ -373,7 +375,7 @@ export default function AdvancePaymentsPage() {
               />
             </div>
             <div className="md:col-span-2">
-              <label className="label">備註（選填）</label>
+              <label className="label">{batchMode ? "備註（選填）" : "備註（沒有綁訂單時必填，寫這筆是什麼）"}</label>
               <input className="input" value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} />
             </div>
           </div>

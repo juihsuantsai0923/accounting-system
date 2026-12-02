@@ -20,9 +20,9 @@ const fieldsInput = {
   itemName: z.string().trim().max(200).optional(),
 };
 
-/** 代墊項目名稱沿用舊格式「下訂人_類別」（沒有下訂人就用訂單名稱） */
-export function advanceItemName(f: { buyer?: string | null; orderName?: string | null; category: string }) {
-  const who = f.buyer?.trim() || f.orderName?.trim();
+/** 代墊項目名稱沿用舊格式「下訂人_類別」（沒有下訂人就用訂單名稱；不綁訂單的獨立代墊用備註） */
+export function advanceItemName(f: { buyer?: string | null; orderName?: string | null; note?: string | null; category: string }) {
+  const who = f.buyer?.trim() || f.orderName?.trim() || f.note?.trim().slice(0, 100);
   return who ? `${who}_${f.category}` : f.category;
 }
 
@@ -141,7 +141,11 @@ async function insertAdvance(
   return advance;
 }
 
-async function notifyReview(ctx: any, a: { orderName?: string | null; buyer?: string | null; category?: string | null; amount: number }, title: string) {
+async function notifyReview(
+  ctx: any,
+  a: { orderName?: string | null; buyer?: string | null; note?: string | null; category?: string | null; amount: number },
+  title: string
+) {
   await sendLine(
     ctx.line ?? {},
     [
@@ -149,6 +153,7 @@ async function notifyReview(ctx: any, a: { orderName?: string | null; buyer?: st
       `${ctx.user.name ?? "有人"}：${a.category ?? ""} ${money(a.amount)}`,
       a.orderName ? `訂單：${a.orderName}` : "",
       a.buyer ? `下訂人：${a.buyer}` : "",
+      !a.orderName && !a.buyer && a.note ? `說明：${a.note}` : "",
       "到「代墊管理」審核",
     ]
       .filter(Boolean)

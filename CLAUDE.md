@@ -122,7 +122,7 @@ npx.cmd wrangler d1 execute accounting-system-db --remote --file=migrations/000X
 - **帳號申請**（2026-11-03，`account_requests`、`routers/accountRequests.ts`）：沒有帳號的 Gmail 用 Google 登入 → `auth.googleLogin` 丟 NOT_FOUND `NO_ACCOUNT|email|Google姓名` → 登入頁顯示申請表（姓名、我是 老師／推銷員／出貨員／其他、備註）→ `auth.requestAccess` 再驗證一次 Google token、存申請（同一個 email 只有一筆，重送不重複通知）、LINE 通知管理員。待處理／被拒絕的人再登入會看到對應訊息。管理面板「帳號申請」核准時選角色＋綁定的人（同名預設選他，沒有可直接新增教師／推銷者／出貨員），建立帳號；拒絕後可刪紀錄讓他重新申請。儀表板有待處理申請會顯示提醒，每日 9 點 LINE 也會提醒。前提：Google OAuth 同意畫面要「發布」成正式版，否則沒加進測試使用者的 Gmail 連 Google 登入都過不了。
 - **代墊審核**（2026-11-05，migration 0020，`advance_payments.review_status`／`review_note`）：老師（`teacher_self`）、出貨員自己登記的代墊是 pending，LINE 通知管理員、畫面右下角跳提醒、導覽列顯示數字、每日 9 點也提醒；管理員在代墊管理按「通過」才算公司欠的（教師代墊這時才進子記帳表），「退回」可寫原因給本人看。本人修改已通過的代墊會退回 pending 並拿掉子記帳表那行。管理員自己登記、切成老師身分登記的不用審核。pending／rejected 不能核銷，也不算進儀表板的未核銷總額。老師沒有官網訂單清單（`orderOptions` 回空），訂單名稱手打；推銷者本人帳號目前不能自己登記。
 - **多筆代墊**（2026-11-06）：代墊管理「複選訂單」勾選多張官網訂單、每張填金額，`advancePayments.createBatch` 一次登記（同類別，一次最多 150 筆避開 Worker 查詢上限；要審核的只發一則 LINE）。`orderOptions` 帶 `registeredCategories`，同類別登記過的訂單會標示、全選時跳過。待審核有多筆時可按「全部通過」。
-- **代墊欄位**（2026-11-03，migration 0019）：訂單名稱（可從最近 120 天官網訂單選，`advancePayments.orderOptions`，會帶入訂單編號與下訂人）、下訂人（只存姓名）、類別（`advance_categories`，預設運費／其他，填代墊時可直接新增，管理員可刪）。`item_name` 自動組成「下訂人_類別」（手動記帳頁的代墊沿用自己打的名稱）。教師／推銷者代墊修改後會同步子記帳表那一行並重算餘額。
+- **代墊欄位**（2026-11-03，migration 0019）：訂單名稱（可從最近 120 天官網訂單選，`advancePayments.orderOptions`，會帶入訂單編號與下訂人）、下訂人（只存姓名）、類別（`advance_categories`，預設運費／其他，填代墊時可直接新增，管理員可刪）。`item_name` 自動組成「下訂人_類別」（手動記帳頁的代墊沿用自己打的名稱）。教師／推銷者代墊修改後會同步子記帳表那一行並重算餘額。**獨立代墊**（2026-12-02）：訂單名稱、下訂人都是選填，不綁訂單的代墊（例如公司登記規費）在備註寫這筆是什麼（前端：三個都空才擋），項目名稱用「備註_類別」，審核 LINE 通知帶「說明」。
 - **稅務專區**（`/tax`，`TaxPage.tsx`、`client/src/lib/tax.ts`，老師／推銷者看不到）：每月營業額拆勞務／貨物並標示是否達起徵點（勞務 5 萬、貨物 10 萬，114 年起）與 20 萬小規模上限、可能的稅務問題（稅籍登記、小規模、補習班立案、預收學費、老師扣繳與補充保費、書籍、創始基金、收款帳戶）、營業稅四種情境、所得稅（公司／獨資合夥／小規模）、老師撥款的扣繳與補充保費、報稅行事曆、參考資料。數字用 115 年度規定（`TAX` 常數），每年要更新。
 - **定期收支**（管理面板「定期收支」，`server/recurring.ts`、`routers/recurring.ts`、表 `recurring_entries`）：使用者自己設定每月固定的收入或支出與幾號（1–28），不分給任何人；薪水類別不能設。
 - **每日排程**（`wrangler.toml [triggers]` 每天 UTC 01:00＝台灣 9 點，`server/dailyJob.ts`）：記到期的定期收支、帳務檢查、官網對帳（對不上、待付款超過 3 天），有事才發 LINE。
@@ -139,8 +139,8 @@ npx.cmd wrangler d1 execute accounting-system-db --remote --file=migrations/000X
 ## 工作習慣
 
 - 使用者以繁體中文溝通，回覆也請用繁體中文，並簡潔說明改了什麼、要跑哪些部署指令。
-- 每次改完都 commit（訊息用中文，結尾加 Co-Authored-By）。部署只在使用者說「部署」時做；改正式資料前先 `wrangler d1 export` 備份到 `Desktop\Leviax\03_網站與系統\記帳系統文件\資料庫備份\D1備份_日期_說明.sql`（程式本身 2026-11-16 起在 `C:\Users\juihs\code\記帳系統\accounting-system`，不在雲端硬碟，只靠 GitHub 備份）。
+- 每次改完都 commit（訊息用中文，結尾加 Co-Authored-By）。部署只在使用者說「部署」時做；改正式資料前先 `wrangler d1 export` 備份到 `H:\共用雲端硬碟\澈點核心\03_網站與系統\記帳系統文件\資料庫備份\D1備份_日期_說明.sql`（程式本身 2026-11-16 起在 `C:\Users\juihs\code\記帳系統\accounting-system`，不在雲端硬碟，只靠 GitHub 備份）。
 - **不要在資料庫直接刪改帳務資料**：一定要改時，改完重算餘額，並看儀表板「需要注意」的帳務檢查（`server/integrity.ts`、`reports.integrity`：帳本餘額、子記帳表餘額、分配表與子記帳表是否一致）沒有警告。
-- 測試：`npm.cmd test`（`tests/`，node:test＋記憶體 SQLite，涵蓋折扣分攤、書籍分潤、行事曆、運費、舊帳重算、帳務檢查）。改 `revenueCalc.ts`、`webOrderRecord.ts`、`bookShares.ts` 後一定要跑。
+- 測試：`npm.cmd test`（`tests/`，node:test＋記憶體 SQLite，涵蓋折扣分攤、書籍分潤、行事曆、運費、舊帳重算、帳務檢查）。改 `revenueCalc.ts`、`webOrderRecord.ts`、`bookShares.ts` 後一定要跑。2026-12-02 起這台電腦的 Windows 應用程式控制原則擋 better-sqlite3 的 .node（`An Application Control policy has blocked this file`，`npm rebuild` 也一樣），用到資料庫的測試在本機跑不了，只能 `npx tsc --noEmit -p .`＋`vite build`＋純函式測試。
 - wrangler 4 的 `d1 execute --remote --file=` 走 import API，2026-11-03 回 Authentication error 10000；改用 `--command "SQL"` 就可以。
 - wrangler 是 4 版（2026-11-02 升級）；`workerd` 的 postinstall 沒核准，只影響本機 `wrangler dev`，部署和 d1 指令不受影響。

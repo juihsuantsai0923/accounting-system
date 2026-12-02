@@ -20,6 +20,23 @@ function setup() {
 test("代墊項目名稱：下訂人_類別，沒有下訂人用訂單名稱", () => {
   assert.equal(advanceItemName({ buyer: "羅燕鈴", category: "運費" }), "羅燕鈴_運費");
   assert.equal(advanceItemName({ buyer: "", orderName: "#123 物理", category: "其他" }), "#123 物理_其他");
+  // 不綁訂單的獨立代墊：用備註
+  assert.equal(advanceItemName({ note: "公司名稱預查", category: "公司成立" }), "公司名稱預查_公司成立");
+  assert.equal(advanceItemName({ category: "其他" }), "其他");
+});
+
+test("獨立代墊：不填訂單與下訂人也能登記", async () => {
+  const { admin } = setup();
+  const a = await admin.advancePayments.create({
+    recipientType: "shipper",
+    recipientId: 1,
+    category: "公司成立",
+    amount: "150",
+    note: "公司名稱預查",
+  });
+  assert.equal(a.orderName, null);
+  assert.equal(a.buyer, null);
+  assert.equal(a.itemName, "公司名稱預查_公司成立");
 });
 
 test("出貨員：只能用代墊功能、只看得到自己的、可以新增類別", async () => {
