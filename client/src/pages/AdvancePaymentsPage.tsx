@@ -5,6 +5,7 @@ import { downloadTextFile } from "../lib/download";
 import SearchableSelect from "../components/SearchableSelect";
 import BatchOrderPicker, { BATCH_LIMIT } from "../components/BatchOrderPicker";
 import PaySchedule from "../components/PaySchedule";
+import ItemCell from "../components/ItemCell";
 
 function fmt(n: number) {
   return `NT$${n.toLocaleString()}`;
@@ -440,11 +441,11 @@ export default function AdvancePaymentsPage() {
                         <span className="text-xs text-slate-400 ml-1">{TYPE_LABELS[a.recipientType]}</span>
                       </td>
                     )}
-                    <td>{a.orderName || (a.category ? "-" : a.itemName)}</td>
+                    <td>{a.orderName || !a.category ? <ItemCell itemName={a.orderName || a.itemName} /> : "-"}</td>
                     <td>{a.buyer || "-"}</td>
                     <td>{a.category || "-"}</td>
                     <td className="tabular-nums">{fmt(a.amount)}</td>
-                    <td className="text-xs text-slate-500">{a.note || ""}</td>
+                    <td className="text-xs text-slate-500">{a.note ? <ItemCell itemName={a.note} split={false} /> : ""}</td>
                     <td>
                       <span className={review.className}>{review.text}</span>
                       {a.reviewNote && <div className="text-xs text-slate-500">{a.reviewNote}</div>}

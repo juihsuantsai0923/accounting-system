@@ -26,16 +26,27 @@ function clip(s: string) {
  * 預設收合：只顯示第一項（去掉括號附註，太長的截成…）＋「等 N 項」；點一下往下展開成直的清單，連同備註一行一行列出來。
  * 買家另外有自己一欄，備註展開時就不再列買家。
  */
-export default function ItemCell({ itemName, note }: { itemName: string; note?: string | null }) {
+export default function ItemCell({
+  itemName,
+  note,
+  split = true,
+}: {
+  itemName: string;
+  note?: string | null;
+  /** false＝整段當一項（例如代墊的備註），不拆「、」也不去括號，只截長 */
+  split?: boolean;
+}) {
   const [open, setOpen] = useState(false);
-  const items = itemName
-    .split("、")
-    .map((s) => s.trim())
-    .filter(Boolean);
+  const items = split
+    ? itemName
+        .split("、")
+        .map((s) => s.trim())
+        .filter(Boolean)
+    : [itemName.trim()];
   const p = parseNote(note);
   const noteRows = NOTE_FIELDS.filter((f) => f.key !== "buyer" && p[f.key]);
   // 第一項去掉結尾的括號附註（例如「（2026 8月-2027 3月）」「（小班家教分潤）」）
-  const first = (items[0] ?? itemName).replace(/\s*（[^（）]*）\s*$/, "") || items[0] || itemName;
+  const first = split ? (items[0] ?? itemName).replace(/\s*（[^（）]*）\s*$/, "") || items[0] || itemName : items[0];
   const shown = clip(first);
   const expandable = items.length > 1 || noteRows.length > 0 || shown !== items[0];
 
